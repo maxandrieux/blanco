@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Retirer les noms, dates, numéros et adresses d'un compte rendu médical, dans le navigateur, sans rien envoyer.">
+<title>Blanco</title>
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="barre">
+  <a class="logo" href="./">Blanco</a>
+  <ol class="etapes" aria-label="Étapes">
+    <li id="etape-1" aria-current="step">Coller ou déposer</li>
+    <li id="etape-2">Relire</li>
+    <li id="etape-3">Copier</li>
+  </ol>
+  <a class="local" href="#fonctionnement">Rien ne quitte cet ordinateur</a>
+</header>
+
+<main>
+  <section id="accueil" aria-labelledby="titre-accueil">
+    <div class="haut">
+      <h1 id="titre-accueil">Retirer les identifiants d'un compte rendu</h1>
+      <p class="sous-titre">Noms, dates, numéros et adresses sont retirés dans votre navigateur. Le document n'est envoyé nulle part.</p>
+    </div>
+
+    <div class="depot" id="depot">
+      <div class="fichier">
+        <button type="button" class="principal grand" id="choisir">Choisir un fichier</button>
+        <p>ou déposez-le ici : PDF, scan, photo, Word ou texte</p>
+        <input type="file" id="fichier" accept=".pdf,.txt,.docx,.odt,.png,.jpg,.jpeg,.webp,application/pdf,text/plain,image/*" hidden>
+      </div>
+      <div class="lecture" id="lecture" hidden>
+        <p id="progres-texte" aria-live="polite">Lecture</p>
+        <progress id="progres" max="1"></progress>
+      </div>
+      <div class="separateur" aria-hidden="true"><span>ou</span></div>
+      <label class="coller" for="texte">
+        <span class="visuellement-cache">Texte du compte rendu</span>
+        <textarea id="texte" rows="9" placeholder="Collez ici le texte du compte rendu" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"></textarea>
+      </label>
+      <div class="actions-accueil">
+        <button type="button" class="lien" id="exemple">Essayer avec un compte rendu fictif</button>
+        <button type="button" class="principal" id="analyser" disabled>Retirer les identifiants</button>
+      </div>
+      <p class="erreur" id="erreur" role="alert" hidden></p>
+    </div>
+
+    <ul class="encres" aria-label="Ce qui est retiré">
+      <li class="encre-rouge">Noms et prénoms</li>
+      <li class="encre-bleu">Dates</li>
+      <li class="encre-vert">Numéros, téléphones, mails</li>
+      <li class="encre-noir">Adresses et villes</li>
+    </ul>
+
+    <section class="fonctionnement" id="fonctionnement" aria-labelledby="titre-fonctionnement">
+      <h2 id="titre-fonctionnement">Fonctionnement</h2>
+      <dl>
+        <div><dt>Rien n'est envoyé</dt><dd>Le document est lu et traité par cette page, sur votre ordinateur. Pour le vérifier, coupez le Wi-Fi après l'ouverture de la page : tout fonctionne encore.</dd></div>
+        <div><dt>Ce qui est retiré</dt><dd>Nom et prénom du patient, partout dans le texte, soignants, proches, dates (remplacées par J0, J+6…), date de naissance (remplacée par l'âge), numéros de dossier, de sécurité sociale, téléphones, mails, adresses et villes.</dd></div>
+        <div><dt>Votre relecture compte</dt><dd>L'outil peut oublier un nom. Vous voyez l'original et le résultat côte à côte, réglez les mots signalés, et rien ne se copie avant que vous ayez confirmé votre relecture.</dd></div>
+        <div><dt>Pseudonymisé, pas anonyme</dt><dd>Une maladie rare, une profession ou une suite de dates peuvent suffire à reconnaître quelqu'un. Avant une publication ou un partage hors de l'équipe de soins, la loi et la déontologie s'appliquent comme pour le document d'origine.</dd></div>
+        <div><dt>Hébergement</dt><dd>Site personnel non professionnel, hébergé par GitHub Pages (GitHub Inc., 88 Colin P Kelly Jr Street, San Francisco, CA 94107, États-Unis). GitHub transmet les fichiers du site et voit l'adresse IP des visiteurs, jamais les documents.</dd></div>
+        <div><dt>Formats lus</dt><dd>PDF avec texte, PDF scannés, photos (JPEG, PNG), Word (.docx), OpenDocument (.odt), texte copié-collé. Un document à la fois.</dd></div>
+      </dl>
+    </section>
+  </section>
+
+  <section id="relecture" aria-label="Relecture" hidden>
+    <aside class="panneau">
+      <fieldset class="identite">
+        <legend>Patient</legend>
+        <label for="id-nom">Nom</label>
+        <input id="id-nom" autocomplete="off" spellcheck="false">
+        <label for="id-prenom">Prénom(s)</label>
+        <input id="id-prenom" autocomplete="off" spellcheck="false">
+        <label for="id-naissance">Date de naissance</label>
+        <input id="id-naissance" autocomplete="off" spellcheck="false" placeholder="jj/mm/aaaa">
+        <p class="occurrences" id="occurrences" aria-live="polite"></p>
+      </fieldset>
+
+      <div class="bloc a-verifier" id="bloc-verifier">
+        <h2>À vérifier <span id="nb-verifier"></span></h2>
+        <ul id="liste-verifier"></ul>
+        <p class="rien" id="rien-verifier" hidden>Rien à vérifier.</p>
+      </div>
+
+      <form class="bloc ajout" id="ajout">
+        <h2><label for="ajout-mot">Retirer un autre mot</label></h2>
+        <div class="ligne-ajout">
+          <input id="ajout-mot" autocomplete="off" spellcheck="false" placeholder="Nom, lieu…">
+          <select id="ajout-cat" aria-label="Type">
+            <option value="NOM">Nom</option>
+            <option value="DATE">Date</option>
+            <option value="NUMERO">Numéro</option>
+            <option value="VILLE">Lieu</option>
+          </select>
+          <button type="submit" class="second petit-bouton">Retirer</button>
+        </div>
+      </form>
+
+      <div class="bloc">
+        <h2>Retiré</h2>
+        <dl class="comptes" id="comptes"></dl>
+      </div>
+
+      <div class="bloc options">
+        <h2>Options</h2>
+        <p class="option-titre" id="titre-style">Remplacer par</p>
+        <div class="segment trois" role="radiogroup" aria-labelledby="titre-style">
+          <button type="button" role="radio" aria-checked="true" data-option="style" data-valeur="etiquettes">Étiquettes</button>
+          <button type="button" role="radio" aria-checked="false" data-option="style" data-valeur="pseudonymes">Faux noms</button>
+          <button type="button" role="radio" aria-checked="false" data-option="style" data-valeur="barres">Barres</button>
+        </div>
+        <p class="option-titre" id="titre-dates">Dates</p>
+        <div class="segment trois" role="radiogroup" aria-labelledby="titre-dates">
+          <button type="button" role="radio" aria-checked="true" data-option="dates" data-valeur="relatives">J+n</button>
+          <button type="button" role="radio" aria-checked="false" data-option="dates" data-valeur="decalees">Décalées</button>
+          <button type="button" role="radio" aria-checked="false" data-option="dates" data-valeur="masquees">Masquées</button>
+        </div>
+        <label class="case"><input type="checkbox" data-option="garderSoignants"> Garder les noms des soignants</label>
+        <label class="case"><input type="checkbox" data-option="garderVilles"> Garder les villes</label>
+        <label class="case"><input type="checkbox" data-option="ages90"> Écrire « 90 ans ou plus » au-delà de 89 ans</label>
+      </div>
+
+      <button type="button" class="lien" id="nouveau">Nouveau document</button>
+    </aside>
+
+    <article class="volet" aria-labelledby="titre-avant">
+      <h2 id="titre-avant">Avant</h2>
+      <div class="doc" id="avant" tabindex="0"></div>
+    </article>
+
+    <article class="volet resultat" aria-labelledby="titre-apres">
+      <div class="tete-volet">
+        <h2 id="titre-apres">Après</h2>
+        <div class="segment vue" id="vue" role="radiogroup" aria-label="Affichage" hidden>
+          <button type="button" role="radio" aria-checked="true" data-vue="pdf">Pages</button>
+          <button type="button" role="radio" aria-checked="false" data-vue="texte">Texte</button>
+        </div>
+      </div>
+      <div class="doc" id="apres" tabindex="0"></div>
+      <div class="pages" id="pages" hidden></div>
+      <footer class="pied">
+        <label class="relu"><input type="checkbox" id="relu" disabled> <span id="relu-texte">J'ai relu : aucun autre nom à retirer</span></label>
+        <div class="boutons">
+          <button type="button" class="second" id="telecharger" disabled>Télécharger</button>
+          <button type="button" class="principal" id="copier" disabled>Copier le texte</button>
+        </div>
+        <button type="button" class="lien" id="ouvrir-retablir">Rétablir les noms</button>
+      </footer>
+    </article>
+  </section>
+</main>
+
+<dialog class="retablir" id="retablir" aria-labelledby="titre-retablir">
+  <form method="dialog" class="retablir-corps">
+    <header>
+      <h2 id="titre-retablir">Rétablir les noms</h2>
+      <button type="submit" class="fermer" aria-label="Fermer">Fermer</button>
+    </header>
+    <p>Collez la réponse obtenue à partir du texte copié (par exemple celle d'une IA). Les noms, dates et soignants remplacés sont remis à leur place, sur cet ordinateur.</p>
+    <label for="retablir-entree" class="visuellement-cache">Réponse à rétablir</label>
+    <textarea id="retablir-entree" rows="8" spellcheck="false" autocomplete="off" data-gramm="false" data-enable-grammarly="false" placeholder="Collez ici la réponse"></textarea>
+    <div class="retablir-sortie" id="retablir-sortie" tabindex="0" aria-live="polite"></div>
+    <footer>
+      <span id="retablir-compte"></span>
+      <button type="button" class="principal" id="retablir-copier" disabled>Copier le texte rétabli</button>
+    </footer>
+  </form>
+</dialog>
+
+<div class="menu-mot" id="menu-mot" role="menu" hidden></div>
+<p class="annonce" id="annonce" role="status" hidden></p>
+</body>
+</html>
