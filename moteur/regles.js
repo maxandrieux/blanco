@@ -9,7 +9,7 @@
 
 export const CATS = {
   NOM: "Nom", PRENOM: "Prénom", DATE: "Date", NAISSANCE: "Date de naissance", NUMERO: "Numéro",
-  TEL: "Téléphone", MAIL: "Mail", ADRESSE: "Adresse", VILLE: "Ville", CODE_POSTAL: "Code postal",
+  TEL: "Téléphone", MAIL: "Mail", ADRESSE: "Adresse", VILLE: "Ville", CODE_POSTAL: "Code postal", ETABLISSEMENT: "Établissement",
 };
 
 const MAJ = "A-ZÀ-ÖØ-Ý";
@@ -252,15 +252,20 @@ export function detecter(texte, saisie = {}) {
   for (const m of texte.matchAll(new RegExp(`\\b(1er|\\d{1,2})\\s+${MOIS_RE}(?:\\s+(\\d{4}))?(?![\\w])`, "gi")))
     ajouter(m.index, m.index + m[0].length, m[3] ? dateCat(m[1] === "1er" ? 1 : m[1], moisNum(m[2]), m[3]) : "DATE");
   for (const m of texte.matchAll(new RegExp(`\\b${MOIS_RE}\\s+(\\d{4})\\b`, "gi"))) ajouter(m.index, m.index + m[0].length, "DATE");
+  // une fraction suivie d'une unité, ou collée au nom d'un médicament en capitales, est une dose (« LIPTRUZET 10/10 », « 20/10 mg »)
+  const estDose = (debut, fin) => /^\s*(?:mg|µg|mcg|g\b|UI|U\b|ml|mL|mmol|%|cp|gél|sachet)/i.test(texte.slice(fin, fin + 10))
+    || /[A-ZÀ-Ý]{4,}[®™]?\s*$/.test(texte.slice(Math.max(0, debut - 20), debut))
+    || /\b(?:dose|dosage|posologie|dosé\w*)\s*(?:à|de|:)?\s*$/i.test(texte.slice(Math.max(0, debut - 20), debut));
   // jj/mm sans année : seulement dans un contexte de date (le, du, au, depuis…) ou jj et mm sur deux chiffres
   for (const m of texte.matchAll(/(?<![\d\/.,\-])(\d{1,2})\/(\d{1,2})(?![\d\/]|\s*(?:mmHg|cmH2O|min|j\b|sem|h\b|jours?))/g)) {
     const avant = texte.slice(Math.max(0, m.index - 12), m.index);
     const contexte = /\b(le|du|au|depuis|jusqu'au|dès le|avant le|après le|J\d+|depuis le|entre le|et le)\s*$/i.test(avant);
-    if ((contexte || (m[1].length === 2 && m[2].length === 2)) && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12)
+    if ((contexte || (m[1].length === 2 && m[2].length === 2)) && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12
+        && !estDose(m.index, m.index + m[0].length))
       ajouter(m.index, m.index + m[0].length, "DATE");
   }
   for (const m of texte.matchAll(/(?<![\d\/])(\d{1,2})\/(\d{4})(?![\d\/])/g))
-    if (+m[1] >= 1 && +m[1] <= 12) ajouter(m.index, m.index + m[0].length, "DATE");
+    if (+m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1900 && +m[2] <= 2099 && !estDose(m.index, m.index + m[0].length)) ajouter(m.index, m.index + m[0].length, "DATE");
   for (const m of texte.matchAll(/\b(?:en|depuis|dès|année|ann[ée]es?|vers|avant|après|fin|début|mi-|été|hiver|printemps|automne|de|à|né[e]? en|\()\s*((?:19|20)\d{2})(?!\d|\s*(?:mg|g\b|ml|UI|€|patients|cas))/gi)) {
     const i = m.index + m[0].lastIndexOf(m[1]);
     ajouter(i, i + 4, "DATE");
@@ -271,15 +276,24 @@ export function detecter(texte, saisie = {}) {
     if (+m[1] >= 1 && +m[1] <= 31) ajouter(m.index, m.index + m[1].length, "DATE");
   for (const m of texte.matchAll(/(?<![\d\/.,\-])(\d{1,2})-(\d{1,2})(?![\d\-\/]|[.,]\d|\s*(?:mg|ml|ans?|jours?|h\b|min))/g)) {
     const avant = texte.slice(Math.max(0, m.index - 12), m.index);
-    if (/\b(le|du|au|depuis|jusqu'au)\s*$/i.test(avant) && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12)
+    if (/\b(le|du|au|depuis|jusqu'au)\s*$/i.test(avant) && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12 && !estDose(m.index, m.index + m[0].length))
       ajouter(m.index, m.index + m[0].length, "DATE");
   }
-  for (const m of texte.matchAll(new RegExp(`\\b(?:en|fin|d[ée]but|mi-|courant|depuis|d[ée]s|jusqu'en|avant|apr[èe]s|mois\\s+de|d')\\s*(${MOIS_RE})(?!\\s+\\d)`, "gi"))) {
+  for (const m of texte.matchAll(new RegExp(`\\b(?:en|fin|d[ée]but|mi-|courant|depuis|d[ée]s|jusqu'en|avant|apr[èe]s|mois\\s+de|d')\\s*(${MOIS_RE})(?![a-zà-ÿA-ZÀ-Ý])(?!\\s+\\d)`, "gi"))) {
     const i = m.index + m[0].lastIndexOf(m[1]);
     ajouter(i, i + m[1].length, "DATE");
   }
   for (const m of texte.matchAll(/(?<![\d,.\-\/€])\b(19[5-9]\d|20[0-3]\d)\b(?![,.]\d|\s*(?:mg|µg|g\b|kg|ml|mL|UI|U\b|€|%|\/|cp|cas|patients|cellules|mm|cm|kcal|mmol|copies|ng|pg))/g))
     ajouter(m.index, m.index + 4, "DATE");
+
+  // établissements : « CHU de Lyon », « Clinique Saint-Joseph », « HÔPITAL FICTIF DE BELLECOMBE » ; le type reste, le nom part
+  const TYPE_ETAB = "(?:H[ÔO]PITAL(?:\\s+PRIV[ÉE])?|H[ôo]pital(?:\\s+priv[ée])?|CENTRE\\s+HOSPITALIER(?:\\s+(?:UNIVERSITAIRE|R[ÉE]GIONAL))?|Centre\\s+hospitalier(?:\\s+(?:universitaire|r[ée]gional))?|CHRU|CHU|CHR|CHS|CH|GHU|GH|GROUPE\\s+HOSPITALIER|Groupe\\s+hospitalier|POLYCLINIQUE|Polyclinique|CLINIQUE|Clinique|EHPAD|Ehpad|R[ée]sidence|Institut|INSTITUT|Centre\\s+de\\s+lutte\\s+contre\\s+le\\s+cancer)";
+  for (const m of texte.matchAll(new RegExp(`\\b${TYPE_ETAB}\\s+((?:(?:de|du|des|de\\s+la|d'|DE|DU|DES|DE\\s+LA|D')\\s*)?(?:${MOT_CAP})(?:[\\s\\-](?:(?:de|du|des|la|le|les|sur|sous|en|DE|DU|DES|LA|LE|LES|SUR|SOUS|EN)\\s+)?${MOT_CAP}){0,4})`, "g"))) {
+    const nom = m[1].replace(/^(?:de|du|des|de\s+la|d'|DE|DU|DES|DE\s+LA|D')\s*/, "");
+    if (nom.split(/[\s\-]+/).every(w => STOP.has(norm(w)) || PARTICULES.has(w.toLowerCase()))) continue;
+    const i = m.index + m[0].lastIndexOf(nom);
+    ajouter(i, i + nom.length, "ETABLISSEMENT", "autre");
+  }
 
   // 3. soignants : « Dr X », « Pr Y », « Docteur Z » ; leurs noms sont ensuite cherchés partout
   const soignants = new Map(); // mot normalisé -> clé du soignant (son nom de famille)
@@ -338,7 +352,7 @@ export function detecter(texte, saisie = {}) {
 
 function fusionner(spans, texte) {
   // Spans triés, chevauchements résolus (le plus long l'emporte) ; « Claire » + « MARCHETTI » d'un même soignant ne font qu'un.
-  const ordre = ["NAISSANCE", "NUMERO", "MAIL", "TEL", "ADRESSE", "NOM", "PRENOM", "CODE_POSTAL", "VILLE", "DATE"];
+  const ordre = ["NAISSANCE", "NUMERO", "MAIL", "TEL", "ADRESSE", "ETABLISSEMENT", "NOM", "PRENOM", "CODE_POSTAL", "VILLE", "DATE"];
   const tri = [...spans].sort((a, b) => a.debut - b.debut || (b.fin - b.debut) - (a.fin - a.debut) || ordre.indexOf(a.cat) - ordre.indexOf(b.cat));
   const out = [];
   for (const s of tri) {
@@ -414,10 +428,29 @@ export function remplacer(texte, spans, options = {}) {
     return carte.get(cle);
   };
   // J0 : première date complète du document ; décalage : de 30 à 400 jours en arrière, le même pour tout le document
-  const dates = spans.filter(s => s.cat === "DATE").map(s => ({ s, d: lireDate(texte.slice(s.debut, s.fin)) })).filter(x => x.d && x.d.complete);
-  const j0 = dates.length ? new Date(Math.min(...dates.map(x => x.d.date.getTime()))) : null;
-  const anneeRef = j0 ? j0.getUTCFullYear() : null;
-  const decalage = -(30 + Math.floor(alea() * 370));
+  // Sans date complète, l'année de référence est l'année en cours : un « 13/08 » ou un « mai » se décale quand même.
+  const dateDe = i => lireDateSpan(texte, spans, i, anneeCourante);
+  const anneeCourante = new Date().getUTCFullYear();
+  const completes = spans.map((s, i) => s.cat === "DATE" ? dateDe(i) : null).filter(d => d && d.complete);
+  const partielles = spans.map((s, i) => s.cat === "DATE" ? dateDe(i) : null).filter(d => d && d.date && d.precision === "jour");
+  const base = completes.length ? completes : partielles;
+  const j0 = base.length ? new Date(Math.min(...base.map(d => d.date.getTime()))) : null;
+  const anneeRef = completes.length ? j0.getUTCFullYear() : anneeCourante;
+  // Décalage de 30 à 400 jours en arrière, le même pour tout le document, choisi pour qu'aucune date décalée ne
+  // ressemble à une date restée en clair dans le texte (sinon on ne saurait plus laquelle remettre).
+  const enClair = texte.replace(/\d{1,2}[\/.\-]\d{1,2}(?:[\/.\-]\d{2,4})?/g, m => m); // texte d'origine, tel quel
+  const horsSpans = spans.reduceRight((t, sp) => t.slice(0, sp.debut) + " ".repeat(sp.fin - sp.debut) + t.slice(sp.fin), enClair);
+  let decalage = -(30 + Math.floor(alea() * 370));
+  for (let essai = 0; essai < 40 && mode === "decalees"; essai++) {
+    const collision = spans.some((sp, i) => {
+      if (sp.cat !== "DATE" && sp.cat !== "NAISSANCE") return false;
+      const d = dateDe(i); if (!d?.date) return false;
+      const f = ecrireDate(texte.slice(sp.debut, sp.fin), new Date(d.date.getTime() + decalage * 864e5), d);
+      return f.length >= 4 && /\d/.test(f) && horsSpans.includes(f);
+    });
+    if (!collision) break;
+    decalage -= 1 + Math.floor(alea() * 7);
+  }
   const naiss = spans.find(s => s.cat === "NAISSANCE");
   const ddn = naiss ? lireDate(texte.slice(naiss.debut, naiss.fin)) : null;
 
@@ -443,8 +476,13 @@ export function remplacer(texte, spans, options = {}) {
         else r = ddn && ddn.complete && j0 ? `[date de naissance, ${age(ddn.date, j0)} ans à J0]` : "[date de naissance]";
         break;
       case "DATE": {
-        const d = lireDate(orig, anneeRef);
-        if (mode === "decalees" && d?.date) r = ecrireDate(orig, new Date(d.date.getTime() + decalage * 864e5));
+        const d = lireDateSpan(texte, spans, spans.indexOf(s), anneeRef);
+        if (mode === "decalees" && d?.jourSeul) {
+          // « du 10 au 18/06 » : si le décalage fait changer de mois entre les deux bornes, le jour seul prend son mois
+          const a = new Date(d.date.getTime() + decalage * 864e5), b = new Date(d.borne.getTime() + decalage * 864e5);
+          const jj = String(a.getUTCDate()).padStart(orig.trim().length, "0");
+          r = a.getUTCMonth() === b.getUTCMonth() ? jj : `${String(a.getUTCDate()).padStart(2, "0")}/${String(a.getUTCMonth() + 1).padStart(2, "0")}`;
+        } else if (mode === "decalees" && d?.date) r = ecrireDate(orig, new Date(d.date.getTime() + decalage * 864e5), d);
         else if (mode === "relatives" && d && j0 && d.date) {
           const n = Math.round((d.date - j0) / 864e5);
           r = d.precision === "mois" ? `M${signe(Math.round(n / 30.44))}` : d.precision === "annee" ? `A${signe(d.date.getUTCFullYear() - anneeRef)}` : `J${signe(n)}`;
@@ -458,6 +496,7 @@ export function remplacer(texte, spans, options = {}) {
       case "ADRESSE": r = "[adresse]"; break;
       case "VILLE": r = "[ville]"; break;
       case "CODE_POSTAL": r = "[code postal]"; break;
+      case "ETABLISSEMENT": r = "[établissement]"; break;
       default: r = "[…]";
     }
     out += texte.slice(pos, s.debut) + r;
@@ -466,10 +505,25 @@ export function remplacer(texte, spans, options = {}) {
   }
   out += texte.slice(pos);
   if (options.ages90) out = out.replace(/\b(9\d|1[0-2]\d)(\s?)ans\b/g, "90$2ans ou plus");
-  return { texte: out, correspondance };
+  return { texte: out, correspondance, decalage: mode === "decalees" ? decalage : 0 };
 }
 
-function ecrireDate(orig, d) {
+function lireDateSpan(texte, spans, i, anneeRef) {
+  // Comme lireDate, et le jour seul d'une plage (« du 10 au 18/06/2025 ») prend le mois et l'année de la borne suivante
+  const s = spans[i], orig = texte.slice(s.debut, s.fin);
+  const d = lireDate(orig, anneeRef);
+  if (d || !/^\d{1,2}$/.test(orig.trim())) return d;
+  const suivant = spans[i + 1];
+  if (!suivant || suivant.cat !== "DATE" || suivant.debut - s.fin > 12) return null;
+  const borne = lireDate(texte.slice(suivant.debut, suivant.fin), anneeRef);
+  if (!borne?.date) return null;
+  let date = new Date(Date.UTC(borne.date.getUTCFullYear(), borne.date.getUTCMonth(), +orig));
+  if (date > borne.date) date = new Date(Date.UTC(borne.date.getUTCFullYear(), borne.date.getUTCMonth() - 1, +orig));
+  return { date, complete: false, precision: "jour", jourSeul: true, borne: borne.date };
+}
+
+function ecrireDate(orig, d, lu = null) {
+  if (lu?.jourSeul) return String(d.getUTCDate()).padStart(orig.trim().length, "0");
   // Même écriture que l'original (« 03/11/2026 », « 3 nov. 2026 », « 11/2026 », « 2026 »…), date décalée
   const j = d.getUTCDate(), mo = d.getUTCMonth() + 1, a = d.getUTCFullYear(), pad = n => String(n).padStart(2, "0");
   let m;
@@ -531,6 +585,8 @@ function lireDate(s, anneeRef) {
   }
   m = new RegExp(`${MOIS_RE}\\s+(\\d{4})`, "i").exec(s);
   if (m) { const d = dateValide(1, moisNum(m[1]), m[2]); return d && { date: d, complete: false, precision: "mois" }; }
+  m = new RegExp(`^${MOIS_RE}$`, "i").exec(s.trim());
+  if (m && anneeRef) { const d = dateValide(1, moisNum(m[1]), anneeRef); return d && { date: d, complete: false, precision: "mois" }; }
   m = /^(\d{1,2})\/(\d{4})$/.exec(s.trim());
   if (m) { const d = dateValide(1, m[1], m[2]); return d && { date: d, complete: false, precision: "mois" }; }
   m = /^(\d{1,2})\/(\d{1,2})$/.exec(s.trim());
