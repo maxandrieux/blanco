@@ -1,0 +1,110 @@
+/* Onglet « Rédiger » : mêmes encres et mêmes pièces que l'onglet principal (../style.css), plus la colonne des consignes
+   et l'écran du document rédigé. */
+
+/* ------------------------------------------------ barre : onglets, lien vers ce qui est envoyé */
+.onglets { display: flex; align-self: stretch; gap: 26px; }
+.onglets a { display: flex; align-items: center; color: var(--doux); text-decoration: none; font-weight: 700; font-size: 0.9375rem; border-bottom: 2px solid transparent; padding-top: 2px; transition: color 160ms ease-out, border-color 160ms ease-out; }
+.onglets a:hover { color: var(--encre); }
+.onglets a[aria-current="page"] { color: var(--encre); border-bottom-color: var(--encre); }
+.envoye { margin-left: auto; color: var(--doux); font-size: 0.9375rem; text-decoration: underline; text-decoration-color: var(--filet-fort); text-underline-offset: 4px; }
+.envoye:hover { color: var(--encre); text-decoration-color: currentColor; }
+
+/* ------------------------------------------------ dossier et consignes */
+#saisie { max-width: 1180px; margin: 0 auto; padding: 56px 32px 96px; display: grid; gap: 28px; }
+#saisie h1 { margin: 0; font-size: 2.375rem; line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; }
+#saisie .sous-titre { max-width: 60ch; }
+.poste { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; margin-top: 8px; }
+.poste .depot { margin-top: 0; }
+.poste .coller textarea { min-height: 300px; }
+.ajoute { margin: -8px 0 0; color: var(--doux); font-size: 0.9375rem; }
+
+.consignes { display: grid; gap: 22px; padding-top: 4px; }
+.consignes fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.consignes legend { margin: 0 0 8px; padding: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--doux); }
+.consignes select { width: 100%; }
+.consignes textarea { width: 100%; resize: vertical; border: 1.5px solid var(--filet); border-radius: 8px; padding: 9px 11px; background: var(--surface); font: 0.9375rem/1.5 var(--ui); }
+.consignes textarea:focus { border-color: var(--encre); outline: none; }
+.consignes textarea::placeholder { color: var(--pale); }
+.segment.trois { grid-template-columns: 1fr 1fr 1fr; }
+
+/* Choix du document : une liste, une seule ligne par document */
+#documents { display: grid; border: 1.5px solid var(--filet); border-radius: 12px; background: var(--surface); overflow: hidden; }
+#documents label { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; transition: background-color 160ms ease-out; }
+#documents label + label { border-top: 1px solid var(--filet); }
+#documents label:hover { background: var(--papier); }
+#documents input { width: 17px; height: 17px; margin: 0; accent-color: var(--encre); flex: none; }
+#documents label:has(input:checked) { font-weight: 700; }
+#documents label:has(input:focus-visible) { outline: 2.5px solid var(--focus); outline-offset: -3px; }
+
+/* ------------------------------------------------ relecture et rédaction : trois colonnes */
+.trois-colonnes:not([hidden]) { display: grid; grid-template-columns: 312px minmax(0, 1fr) minmax(0, 1fr); height: calc(100vh - 64px); }
+.liste-verifier { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.liste-verifier li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; }
+.liste-verifier li.ligne { grid-template-columns: minmax(0, 1fr) auto; }
+.liste-verifier .mot { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 1rem var(--doc); background: none; border: 0; padding: 2px 0; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--rouge) 50%, transparent); text-underline-offset: 4px; }
+.liste-verifier .mot:hover { color: var(--rouge); }
+.liste-verifier .pourquoi { grid-column: 1 / -1; margin: -6px 0 0; font-size: 0.8125rem; color: var(--doux); }
+/* Après la rédaction : le mot, ce qu'il en est, puis les actions */
+.liste-verifier li.empile { grid-template-columns: auto auto 1fr; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--rouge) 18%, transparent); }
+.liste-verifier li.empile:last-child { border-bottom: 0; padding-bottom: 0; }
+.liste-verifier li.empile .mot { grid-column: 1 / -1; }
+.liste-verifier li.empile .pourquoi { order: 1; margin: -4px 0 2px; }
+.liste-verifier li.empile .petit { order: 2; }
+.liens-bas { display: grid; justify-items: start; gap: 6px; }
+.liens-bas .second { margin-bottom: 8px; }
+
+/* Texte envoyé : les faux noms portent l'encre de leur catégorie, en surligné léger (ils restent du texte courant) */
+.p { border-radius: 3px; padding: 0 2px; }
+.p.rouge { background: var(--rouge-t); color: var(--rouge); }
+.p.bleu { background: var(--bleu-t); color: var(--bleu); }
+.p.vert { background: var(--vert-t); color: var(--vert); }
+.p.noir { background: var(--noir-t); }
+
+.pied-envoi { display: grid; grid-template-columns: 1fr auto; row-gap: 12px; }
+.pied-envoi .sortie { grid-column: 1 / -1; margin: 0; font-size: 0.9375rem; color: var(--encre); }
+.pied-envoi .sortie-consigne { display: block; margin-top: 6px; font: 0.9375rem/1.5 var(--doc); color: var(--doux); overflow-wrap: anywhere; }
+.pied-envoi .relu { grid-column: 1; }
+.pied-envoi .boutons { grid-column: 2; grid-row: 2 / span 2; align-self: end; }
+.pied-envoi .erreur, .pied .erreur { grid-column: 1 / -1; flex-basis: 100%; }
+.code { grid-column: 1; display: flex; align-items: center; gap: 10px; font-size: 0.9375rem; color: var(--doux); }
+.code input { width: 200px; border: 1.5px solid var(--filet); border-radius: 8px; padding: 7px 10px; background: var(--surface); }
+.code input:focus { border-color: var(--encre); outline: none; }
+
+.menu-mot i.encre-rouge { color: var(--rouge); } .menu-mot i.encre-bleu { color: var(--bleu); }
+.menu-mot i.encre-vert { color: var(--vert); } .menu-mot i.encre-noir { color: var(--noir); }
+
+/* ------------------------------------------------ document rédigé */
+.recap { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 0.9375rem; }
+.recap dt { color: var(--doux); }
+.recap dd { margin: 0; font-weight: 700; }
+.etat-redaction { margin: 14px 0 0; font-size: 0.9375rem; color: var(--doux); font-variant-numeric: tabular-nums; }
+
+/* Réponse de l'IA : ce qui a été remis porte l'encre de sa catégorie, comme dans l'original */
+mark.r { background: none; color: inherit; text-decoration-line: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; text-decoration-skip-ink: none; border-radius: 3px; }
+mark.r.rouge { color: var(--rouge); text-decoration-color: var(--rouge); }
+mark.r.bleu { color: var(--bleu); text-decoration-color: var(--bleu); }
+mark.r.vert { color: var(--vert); text-decoration-color: var(--vert); }
+mark.r.noir { text-decoration-color: var(--noir); }
+#reponse:empty::before { content: "La réponse s'affiche ici au fil de la rédaction."; color: var(--doux); font-family: var(--ui); font-size: 0.9375rem; }
+
+progress.attente { display: block; width: auto; height: 3px; margin: 0 36px 6px; border-radius: 2px; background: var(--noir-t); }
+progress.attente:indeterminate { background: linear-gradient(90deg, var(--noir-t) 0 35%, var(--encre) 35% 55%, var(--noir-t) 55%) 0 0 / 300% 100%; animation: attente 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+progress.attente:indeterminate::-webkit-progress-bar { background: transparent; }
+progress.attente:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes attente { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+textarea.final { display: block; width: 100%; resize: none; border: 0; background: transparent; color: var(--encre); margin: 0; }
+textarea.final:focus { outline: none; }
+textarea.final:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+textarea.final[readonly] { color: var(--doux); }
+.consigne-copie { color: var(--doux); font-size: 0.9375rem; }
+
+@media (max-width: 1080px) {
+  .onglets { gap: 16px; }
+  #saisie { padding: 36px 16px 64px; }
+  #saisie h1 { font-size: 1.875rem; }
+  .poste { grid-template-columns: 1fr; }
+  .trois-colonnes:not([hidden]) { grid-template-columns: 1fr; height: auto; }
+  textarea.final { min-height: 60vh; }
+  progress.attente { margin: 0 16px 6px; }
+}

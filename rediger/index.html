@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Seul onglet qui envoie quelque chose : connect-src 'self' (le relais /api/rediger). L'onglet principal garde connect-src 'none'. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Rédiger un compte rendu, une lettre de liaison ou un courrier à partir d'un dossier dont les noms, dates et numéros ont été retirés.">
+<title>Rédiger · Blanco</title>
+<link rel="icon" href="../icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="rediger.css">
+<script type="module" src="rediger.js"></script>
+</head>
+<body>
+<header class="barre">
+  <a class="logo" href="https://maxandrieux.github.io/blanco/">Blanco</a>
+  <nav class="onglets" aria-label="Outils">
+    <a href="https://maxandrieux.github.io/blanco/">Retirer les identifiants</a>
+    <a href="./" aria-current="page">Rédiger</a>
+  </nav>
+  <ol class="etapes" aria-label="Étapes">
+    <li id="etape-1" aria-current="step">Dossier et consignes</li>
+    <li id="etape-2">Relire</li>
+    <li id="etape-3">Rédiger</li>
+  </ol>
+  <a class="envoye" href="#envoi">Ce qui est envoyé</a>
+</header>
+
+<main>
+  <section id="saisie" aria-labelledby="titre-saisie">
+    <div class="haut">
+      <h1 id="titre-saisie">Rédiger un document à partir du dossier</h1>
+      <p class="sous-titre">Les noms, dates et numéros sont retirés sur cet ordinateur avant l'envoi à l'IA, puis remis à leur place dans le texte rédigé.</p>
+    </div>
+
+    <div class="poste">
+      <div class="depot" id="depot">
+        <div class="fichier">
+          <button type="button" class="principal grand" id="choisir">Choisir un fichier</button>
+          <p>ou déposez-le ici : PDF, scan, photo, Word ou texte</p>
+          <input type="file" id="fichier" accept=".pdf,.txt,.docx,.odt,.png,.jpg,.jpeg,.webp,application/pdf,text/plain,image/*" hidden>
+        </div>
+        <div class="lecture" id="lecture" hidden>
+          <p id="progres-texte" aria-live="polite">Lecture</p>
+          <progress id="progres" max="1"></progress>
+        </div>
+        <div class="separateur" aria-hidden="true"><span>ou</span></div>
+        <label class="coller" for="texte">
+          <span class="visuellement-cache">Dossier du patient</span>
+          <textarea id="texte" rows="12" placeholder="Collez ici le dossier : compte rendu des urgences, observations, biologie, ordonnance…" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"></textarea>
+        </label>
+        <p class="ajoute" id="ajoute" hidden></p>
+      </div>
+
+      <form class="consignes" id="consignes" autocomplete="off">
+        <fieldset class="choix-document">
+          <legend>Document</legend>
+          <div id="documents"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Longueur</legend>
+          <div class="segment trois" role="radiogroup" aria-label="Longueur" id="longueurs"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Style</legend>
+          <div class="segment" role="radiogroup" aria-label="Style" id="tons"></div>
+        </fieldset>
+        <fieldset id="bloc-destinataire" hidden>
+          <legend><label for="destinataire">Destinataire</label></legend>
+          <select id="destinataire"></select>
+        </fieldset>
+        <fieldset>
+          <legend><label for="autres">Autres consignes</label></legend>
+          <textarea id="autres" rows="3" maxlength="1500" placeholder="Insister sur l'adaptation du diurétique" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"></textarea>
+        </fieldset>
+      </form>
+    </div>
+
+    <div class="actions-accueil">
+      <button type="button" class="lien" id="exemple">Essayer avec un dossier fictif</button>
+      <button type="button" class="principal" id="analyser" disabled>Retirer les identifiants</button>
+    </div>
+    <p class="erreur" id="erreur" role="alert" hidden></p>
+
+    <section class="fonctionnement" id="envoi" aria-labelledby="titre-envoi">
+      <h2 id="titre-envoi">Ce qui est envoyé</h2>
+      <dl>
+        <div><dt>Ce qui part</dt><dd>Le texte de la colonne « Envoyé à l'IA », que vous relisez avant l'envoi, et vos consignes. Les noms, lieux et numéros y sont remplacés par des faux, les dates décalées de quelques semaines. Rien ne part avant votre clic sur « Envoyer à l'IA ».</dd></div>
+        <div><dt>Ce qui reste ici</dt><dd>Le document d'origine, l'identité du patient et la table qui relie chaque faux nom au vrai. Les vrais noms et les vraies dates sont remis dans la réponse par cette page, sur votre ordinateur. Rien n'est gardé à la fermeture.</dd></div>
+        <div><dt>Qui le reçoit</dt><dd>Le serveur du site transmet le texte à Claude Sonnet 5.5 (Anthropic) et vous renvoie la réponse. Il ne garde ni le texte ni la réponse. Anthropic n'entraîne pas ses modèles sur ce qui passe par son API.</dd></div>
+        <div><dt>Pseudonymisé, pas anonyme</dt><dd>Sans les noms, le texte reste une donnée de santé : une maladie rare, une profession ou une suite d'événements peuvent suffire à reconnaître quelqu'un. N'envoyez que ce qui sert au document demandé.</dd></div>
+        <div><dt>Relire avant de signer</dt><dd>L'IA peut se tromper, oublier un traitement ou mal recopier une valeur. Les manques sont marqués [A COMPLETER], les écarts [A VERIFIER]. Le document reste le vôtre : relisez-le en entier avant de le signer.</dd></div>
+      </dl>
+    </section>
+  </section>
+
+  <section id="relecture" class="trois-colonnes" aria-label="Relecture avant envoi" hidden>
+    <aside class="panneau">
+      <fieldset class="identite">
+        <legend>Patient</legend>
+        <label for="id-nom">Nom</label>
+        <input id="id-nom" autocomplete="off" spellcheck="false">
+        <label for="id-prenom">Prénom(s)</label>
+        <input id="id-prenom" autocomplete="off" spellcheck="false">
+        <label for="id-naissance">Date de naissance</label>
+        <input id="id-naissance" autocomplete="off" spellcheck="false" placeholder="jj/mm/aaaa">
+        <p class="occurrences" id="occurrences" aria-live="polite"></p>
+      </fieldset>
+
+      <div class="bloc a-verifier" id="bloc-verifier">
+        <h2>À vérifier <span id="nb-verifier"></span></h2>
+        <ul id="liste-verifier" class="liste-verifier"></ul>
+        <p class="rien" id="rien-verifier" hidden>Rien à vérifier.</p>
+      </div>
+
+      <form class="bloc ajout" id="ajout">
+        <h2><label for="ajout-mot">Retirer un autre mot</label></h2>
+        <div class="ligne-ajout">
+          <input id="ajout-mot" autocomplete="off" spellcheck="false" placeholder="Nom, lieu…">
+          <select id="ajout-cat" aria-label="Type">
+            <option value="NOM">Nom</option>
+            <option value="DATE">Date</option>
+            <option value="NUMERO">Numéro</option>
+            <option value="VILLE">Lieu</option>
+          </select>
+          <button type="submit" class="second petit-bouton">Retirer</button>
+        </div>
+      </form>
+
+      <div class="bloc">
+        <h2>Retiré</h2>
+        <dl class="comptes" id="comptes"></dl>
+      </div>
+
+      <div class="liens-bas">
+        <button type="button" class="lien" id="vers-consignes">Modifier les consignes</button>
+        <button type="button" class="lien" id="nouveau-1">Nouveau dossier</button>
+      </div>
+    </aside>
+
+    <article class="volet" aria-labelledby="titre-avant">
+      <h2 id="titre-avant">Original</h2>
+      <div class="doc" id="avant" tabindex="0"></div>
+    </article>
+
+    <article class="volet resultat" aria-labelledby="titre-apres">
+      <h2 id="titre-apres">Envoyé à l'IA</h2>
+      <div class="doc" id="apres" tabindex="0"></div>
+      <footer class="pied pied-envoi">
+        <p class="sortie">Seul ce texte part, avec vos consignes, vers Claude (Anthropic). Les vrais noms restent sur cet ordinateur.<span class="sortie-consigne" id="sortie-consigne" hidden></span></p>
+        <label class="relu"><input type="checkbox" id="relu" disabled> <span id="relu-texte">J'ai relu : aucun autre nom à retirer</span></label>
+        <label class="code" id="bloc-code" hidden><span>Code d'accès</span><input type="password" id="code" autocomplete="off" spellcheck="false"></label>
+        <div class="boutons">
+          <button type="button" class="principal" id="envoyer" disabled>Envoyer à l'IA</button>
+        </div>
+        <p class="erreur" id="erreur-envoi" role="alert" hidden></p>
+      </footer>
+    </article>
+  </section>
+
+  <section id="redaction" class="trois-colonnes" aria-label="Document rédigé" hidden>
+    <aside class="panneau">
+      <div class="bloc">
+        <h2>Document</h2>
+        <dl class="recap" id="recap"></dl>
+        <p class="etat-redaction" id="etat-redaction" aria-live="polite"></p>
+      </div>
+
+      <div class="bloc a-verifier vide" id="bloc-alertes">
+        <h2>À vérifier <span id="nb-alertes"></span></h2>
+        <ul id="liste-alertes" class="liste-verifier"></ul>
+        <p class="rien" id="rien-alertes">Rien à vérifier.</p>
+      </div>
+
+      <div class="bloc">
+        <h2>Remis en place</h2>
+        <dl class="comptes" id="remis"></dl>
+      </div>
+
+      <div class="liens-bas">
+        <button type="button" class="second" id="relancer" disabled>Rédiger à nouveau</button>
+        <button type="button" class="lien" id="vers-relecture">Revenir à la relecture</button>
+        <button type="button" class="lien" id="nouveau-2">Nouveau dossier</button>
+      </div>
+    </aside>
+
+    <article class="volet" aria-labelledby="titre-reponse">
+      <h2 id="titre-reponse">Réponse de l'IA</h2>
+      <progress class="attente" id="attente" aria-label="Rédaction en cours" hidden></progress>
+      <div class="doc" id="reponse" tabindex="0"></div>
+    </article>
+
+    <article class="volet resultat" aria-labelledby="titre-final">
+      <h2 id="titre-final"><label for="final">Texte final</label></h2>
+      <textarea class="doc final" id="final" readonly spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"></textarea>
+      <footer class="pied">
+        <p class="erreur" id="erreur-redaction" role="alert" hidden></p>
+        <span class="consigne-copie" id="consigne-copie"></span>
+        <div class="boutons">
+          <button type="button" class="second" id="telecharger" disabled>Télécharger</button>
+          <button type="button" class="principal" id="copier" disabled>Copier le texte</button>
+        </div>
+      </footer>
+    </article>
+  </section>
+</main>
+
+<div class="menu-mot" id="menu-mot" role="menu" hidden></div>
+<p class="annonce" id="annonce" role="status" hidden></p>
+</body>
+</html>

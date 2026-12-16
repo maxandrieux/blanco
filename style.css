@@ -42,6 +42,10 @@ button, input, textarea, select { font: inherit; color: inherit; }
 /* ------------------------------------------------ barre du haut */
 .barre { position: sticky; top: 0; z-index: 10; height: 64px; display: flex; align-items: center; gap: 40px; padding: 0 32px; border-bottom: 1px solid var(--filet); background: color-mix(in srgb, var(--papier) 94%, transparent); backdrop-filter: blur(10px); }
 .logo { font-weight: 700; font-size: 1.3125rem; color: var(--encre); text-decoration: none; letter-spacing: -0.02em; }
+.onglets { display: flex; align-self: stretch; gap: 26px; }
+.onglets a { display: flex; align-items: center; color: var(--doux); text-decoration: none; font-weight: 700; font-size: 0.9375rem; border-bottom: 2px solid transparent; padding-top: 2px; transition: color 160ms ease-out, border-color 160ms ease-out; }
+.onglets a:hover { color: var(--encre); }
+.onglets a[aria-current="page"] { color: var(--encre); border-bottom-color: var(--encre); }
 .etapes { display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; counter-reset: etape; }
 .etapes li { counter-increment: etape; padding: 6px 14px; border-radius: 999px; color: var(--pale); font-size: 0.9375rem; }
 .etapes li::before { content: counter(etape) "  "; font-variant-numeric: tabular-nums; }
