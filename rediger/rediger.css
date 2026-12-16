@@ -6,8 +6,8 @@
 .onglets a { display: flex; align-items: center; color: var(--doux); text-decoration: none; font-weight: 700; font-size: 0.9375rem; border-bottom: 2px solid transparent; padding-top: 2px; transition: color 160ms ease-out, border-color 160ms ease-out; }
 .onglets a:hover { color: var(--encre); }
 .onglets a[aria-current="page"] { color: var(--encre); border-bottom-color: var(--encre); }
-.envoye { margin-left: auto; color: var(--doux); font-size: 0.9375rem; text-decoration: underline; text-decoration-color: var(--filet-fort); text-underline-offset: 4px; }
-.envoye:hover { color: var(--encre); text-decoration-color: currentColor; }
+.envoye { margin-left: auto; color: var(--bleu); font-weight: 700; font-size: 0.9375rem; text-decoration: none; }
+.envoye:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 /* ------------------------------------------------ dossier et consignes */
 #saisie { max-width: 1180px; margin: 0 auto; padding: 56px 32px 96px; display: grid; gap: 28px; }

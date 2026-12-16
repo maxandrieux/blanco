@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Seul onglet qui envoie quelque chose : connect-src 'self' (le relais /api/rediger). L'onglet principal garde connect-src 'none'. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https://vps-agent.tail190606.ts.net:8443; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Rédiger un compte rendu, une lettre de liaison ou un courrier à partir d'un dossier dont les noms, dates et numéros ont été retirés.">
@@ -16,32 +16,32 @@
 </head>
 <body>
 <header class="barre">
-  <a class="logo" href="https://maxandrieux.github.io/blanco/">Blanco</a>
+  <a class="logo" href="../">Blanco</a>
   <nav class="onglets" aria-label="Outils">
-    <a href="https://maxandrieux.github.io/blanco/">Retirer les identifiants</a>
-    <a href="./" aria-current="page">Rédiger</a>
+    <a href="../">Retirer les identifiants</a>
+    <a href="./" aria-current="page">Rédiger avec l'IA</a>
   </nav>
   <ol class="etapes" aria-label="Étapes">
     <li id="etape-1" aria-current="step">Dossier et consignes</li>
     <li id="etape-2">Relire</li>
-    <li id="etape-3">Rédiger</li>
+    <li id="etape-3">Rédaction par l'IA</li>
   </ol>
-  <a class="envoye" href="#envoi">Ce qui est envoyé</a>
+  <a class="envoye" href="#envoi">Envoyé à Claude (Anthropic) après votre relecture</a>
 </header>
 
 <main>
   <section id="saisie" aria-labelledby="titre-saisie">
     <div class="haut">
-      <h1 id="titre-saisie">Rédiger un document à partir du dossier</h1>
-      <p class="sous-titre">Les noms, dates et numéros sont retirés sur cet ordinateur avant l'envoi à l'IA, puis remis à leur place dans le texte rédigé.</p>
+      <h1 id="titre-saisie">Faire rédiger un document par l'IA</h1>
+      <p class="sous-titre">Claude, l'IA d'Anthropic, rédige un compte rendu, une lettre de liaison ou un courrier à partir du dossier. Les noms, dates et numéros sont retirés sur cet ordinateur avant l'envoi, puis remis à leur place dans le texte rédigé.</p>
     </div>
 
     <div class="poste">
       <div class="depot" id="depot">
         <div class="fichier">
-          <button type="button" class="principal grand" id="choisir">Choisir un fichier</button>
-          <p>ou déposez-le ici : PDF, scan, photo, Word ou texte</p>
-          <input type="file" id="fichier" accept=".pdf,.txt,.docx,.odt,.png,.jpg,.jpeg,.webp,application/pdf,text/plain,image/*" hidden>
+          <button type="button" class="principal grand" id="choisir">Choisir des fichiers</button>
+          <p>ou déposez-les ici : PDF, scans, photos, Word ou texte, autant de pièces que nécessaire</p>
+          <input type="file" id="fichier" multiple accept=".pdf,.txt,.docx,.odt,.png,.jpg,.jpeg,.webp,application/pdf,text/plain,image/*" hidden>
         </div>
         <div class="lecture" id="lecture" hidden>
           <p id="progres-texte" aria-live="polite">Lecture</p>

@@ -10,7 +10,9 @@ import { EXEMPLE } from "./exemple.js";
 import { norm, detecter } from "../moteur/regles.js";
 
 const $ = s => document.querySelector(s);
-const API = new URL("../api/rediger", location.href);
+// Sur GitHub Pages, le relais est sur le VPS ; servie par le relais lui-même, la page l'appelle sur sa propre adresse.
+const RELAIS = "https://vps-agent.tail190606.ts.net:8443";
+const API = location.hostname.endsWith("github.io") ? new URL("/api/rediger", RELAIS) : new URL("../api/rediger", location.href);
 const LIBELLE_ENCRE = { rouge: "Noms et prénoms", bleu: "Dates", vert: "Numéros et coordonnées", noir: "Adresses et villes" };
 
 const consignes = { document: "liaison", longueur: "standard", ton: "redige", destinataire: "traitant", autres: "" };
@@ -70,7 +72,7 @@ const texte = $("#texte"), analyser = $("#analyser");
 texte.addEventListener("input", () => { analyser.disabled = !texte.value.trim(); erreurDans("#erreur", ""); });
 $("#exemple").addEventListener("click", () => { texte.value = EXEMPLE; analyser.disabled = false; texte.focus(); });
 $("#choisir").addEventListener("click", () => $("#fichier").click());
-$("#fichier").addEventListener("change", e => { const f = e.target.files[0]; if (f) ajouterFichier(f); e.target.value = ""; });
+$("#fichier").addEventListener("change", e => { for (const f of e.target.files) ajouterFichier(f); e.target.value = ""; });
 const depot = $("#depot");
 for (const ev of ["dragenter", "dragover"]) document.addEventListener(ev, e => { e.preventDefault(); if (!$("#saisie").hidden) depot.classList.add("survol"); });
 document.addEventListener("dragleave", e => { if (!e.relatedTarget) depot.classList.remove("survol"); });
